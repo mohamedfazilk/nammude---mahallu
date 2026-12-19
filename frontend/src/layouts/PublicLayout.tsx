@@ -38,6 +38,7 @@ import { useState, type ReactNode } from 'react';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiStatusIndicator } from '../components/ApiStatusIndicator';
+import { PwaInstallButton } from '../components/PwaInstallButton';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface NavItem {
@@ -151,6 +152,7 @@ export function PublicLayout() {
 
             <Stack direction="row" spacing={1} alignItems="center">
               {!isMobile ? <ApiStatusIndicator compact /> : null}
+              {!isMobile ? <PwaInstallButton /> : null}
               <Button
                 size="small"
                 variant="outlined"
@@ -304,7 +306,10 @@ export function PublicLayout() {
             {t.brandTitle}
           </Typography>
           <Box sx={{ mb: 2 }}>
-            <ApiStatusIndicator />
+            <Stack spacing={1}>
+              <ApiStatusIndicator />
+              <PwaInstallButton fullWidth onAction={() => setDrawerOpen(false)} />
+            </Stack>
           </Box>
           <Divider sx={{ mb: 1 }} />
           <List dense>

@@ -24,6 +24,7 @@ import { useState, type ReactNode } from 'react';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiStatusIndicator } from '../components/ApiStatusIndicator';
+import { PwaInstallButton } from '../components/PwaInstallButton';
 
 export interface PortalNavItem {
   path: string;
@@ -117,6 +118,7 @@ export function PortalLayout({
 
       <Stack spacing={1}>
         <ApiStatusIndicator />
+        <PwaInstallButton fullWidth onAction={() => setMobileDrawerOpen(false)} />
         <Button
           component={RouterLink}
           to="/"

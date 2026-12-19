@@ -24,7 +24,7 @@ function buildAllowedOrigins(): string[] {
 }
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
   const allowedOrigins = buildAllowedOrigins();
 

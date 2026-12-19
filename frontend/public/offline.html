@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#176344" />
+    <title>Offline · Nammude Mahallu</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background: #f7f9f8;
+        color: #1e2421;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+      }
+      main {
+        max-width: 28rem;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e0e7e3;
+        border-radius: 10px;
+        padding: 2rem;
+      }
+      .eyebrow {
+        color: #176344;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        margin: 0 0 0.5rem;
+      }
+      h1 {
+        margin: 0 0 0.75rem;
+        font-size: 1.35rem;
+      }
+      p {
+        margin: 0 0 1.25rem;
+        color: #525c57;
+        line-height: 1.55;
+        font-size: 0.95rem;
+      }
+      button {
+        background: #176344;
+        color: #ffffff;
+        border: 0;
+        border-radius: 8px;
+        padding: 0.65rem 1.15rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">NAMMUDE MAHALLU · നമ്മുടെ മഹല്ല്</p>
+      <h1>You are currently offline</h1>
+      <p>
+        Please reconnect to mobile data or Wi-Fi to load live prayer timings, announcements, and
+        Mahallu portal records.
+      </p>
+      <button type="button" onclick="window.location.reload()">Try Again</button>
+    </main>
+  </body>
+</html>
