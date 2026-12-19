@@ -1,0 +1,57 @@
+import { Box, Chip, Tooltip } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
+import { CheckCircle2, Clock3, AlertTriangle } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getHealth } from '../services/health';
+
+export function ApiStatusIndicator({ compact = false }: { compact?: boolean }) {
+  const { t } = useLanguage();
+  const health = useQuery({
+    queryKey: ['health'],
+    queryFn: getHealth,
+    refetchInterval: 30_000,
+    retry: 1,
+  });
+
+  let label = t.status.checking;
+  let color: 'default' | 'success' | 'warning' | 'error' = 'default';
+  let icon = <Clock3 size={14} />;
+  let tooltip = 'Verifying connection to backend API and PostgreSQL database';
+
+  if (health.isSuccess) {
+    label = t.status.connected;
+    color = 'success';
+    icon = <CheckCircle2 size={14} />;
+    tooltip = `Connected · Last verified ${new Date(health.data.timestamp).toLocaleTimeString()}`;
+  } else if (health.isError) {
+    const err = health.error;
+    const isServiceUnavailable = err instanceof AxiosError && err.response?.status === 503;
+    label = isServiceUnavailable ? t.status.dbOffline : t.status.unavailable;
+    color = isServiceUnavailable ? 'warning' : 'error';
+    icon = <AlertTriangle size={14} />;
+    tooltip = isServiceUnavailable
+      ? 'Backend API responded, but PostgreSQL database connection failed'
+      : 'Backend API server could not be reached';
+  }
+
+  return (
+    <Tooltip title={tooltip}>
+      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
+        <Chip
+          size="small"
+          variant={health.isSuccess ? 'outlined' : 'filled'}
+          color={color}
+          icon={icon}
+          label={compact && health.isSuccess ? 'API Online' : label}
+          sx={{
+            fontSize: '0.75rem',
+            height: 26,
+            bgcolor: health.isSuccess ? '#edf5f1' : undefined,
+            borderColor: health.isSuccess ? '#b8d7c7' : undefined,
+          }}
+        />
+      </Box>
+    </Tooltip>
+  );
+}

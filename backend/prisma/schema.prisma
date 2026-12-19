@@ -1,0 +1,382 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MEMBER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum FamilyStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ContributionType {
+  MONTHLY_VARI
+  ZAKAT
+  SADAQAH
+  WELFARE_FUND
+  MADRASA_FEE
+  BUILDING_FUND
+}
+
+enum ContributionStatus {
+  PENDING
+  PARTIAL
+  PAID
+  EXEMPT
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  UPI_MANUAL
+  CHEQUE
+}
+
+enum PaymentStatus {
+  COMPLETED
+  REVERSED
+}
+
+enum RequestStatus {
+  SUBMITTED
+  IN_REVIEW
+  APPROVED
+  COMPLETED
+  REJECTED
+}
+
+model Mahallu {
+  id                 String            @id @default(uuid()) @db.Uuid
+  slug               String            @unique
+  name               String
+  nameMl             String            @map("name_ml")
+  registrationNumber String            @map("registration_number")
+  tagline            String
+  taglineMl          String            @map("tagline_ml")
+  aboutSummary       String            @map("about_summary")
+  aboutHistory       String            @map("about_history")
+  address            String
+  district           String
+  pincode            String
+  phone              String
+  email              String
+  officeHours        String            @map("office_hours")
+  masjidName         String            @map("masjid_name")
+  khatheebName       String            @map("khatheeb_name")
+  primaryColor       String            @default("#176344") @map("primary_color")
+  isActive           Boolean           @default(true) @map("is_active")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  users             User[]
+  families          Family[]
+  members           Member[]
+  contributions     Contribution[]
+  payments          Payment[]
+  receipts          Receipt[]
+  serviceRequests   ServiceRequest[]
+  announcements     Announcement[]
+  events            Event[]
+  committeeMembers  CommitteeMember[]
+  prayerTiming      PrayerTiming?
+  contactInquiries  ContactInquiry[]
+  auditLogs         AuditLog[]
+
+  @@map("mahallus")
+}
+
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  mahalluId     String         @map("mahallu_id") @db.Uuid
+  email         String         @unique
+  phone         String?
+  fullName      String         @map("full_name")
+  fullNameMl    String?        @map("full_name_ml")
+  role          UserRole       @default(MEMBER)
+  passwordHash  String         @map("password_hash")
+  isActive      Boolean        @default(true) @map("is_active")
+  memberId      String?        @unique @map("member_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?      @map("deleted_at") @db.Timestamptz(6)
+
+  mahallu         Mahallu          @relation(fields: [mahalluId], references: [id])
+  member          Member?          @relation(fields: [memberId], references: [id])
+  refreshTokens   RefreshToken[]
+  serviceRequests ServiceRequest[]
+  auditLogs       AuditLog[]
+
+  @@index([mahalluId, role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Family {
+  id             String       @id @default(uuid()) @db.Uuid
+  mahalluId      String       @map("mahallu_id") @db.Uuid
+  familyCode     String       @map("family_code")
+  houseName      String       @map("house_name")
+  houseNameMl    String?      @map("house_name_ml")
+  wardName       String       @map("ward_name")
+  addressLine    String       @map("address_line")
+  rationCategory String?      @map("ration_category")
+  monthlyVari    Decimal      @default(200) @map("monthly_vari") @db.Decimal(14, 2)
+  status         FamilyStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  mahallu         Mahallu          @relation(fields: [mahalluId], references: [id])
+  members         Member[]
+  contributions   Contribution[]
+  payments        Payment[]
+  serviceRequests ServiceRequest[]
+
+  @@unique([mahalluId, familyCode])
+  @@index([mahalluId, wardName])
+  @@map("families")
+}
+
+model Member {
+  id             String    @id @default(uuid()) @db.Uuid
+  mahalluId      String    @map("mahallu_id") @db.Uuid
+  familyId       String    @map("family_id") @db.Uuid
+  fullName       String    @map("full_name")
+  fullNameMl     String?   @map("full_name_ml")
+  relationToHead String    @map("relation_to_head")
+  phone          String?
+  email          String?
+  gender         String
+  age            Int?
+  occupation     String?
+  bloodGroup     String?   @map("blood_group")
+  isHead         Boolean   @default(false) @map("is_head")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  mahallu Mahallu @relation(fields: [mahalluId], references: [id])
+  family  Family  @relation(fields: [familyId], references: [id])
+  user    User?
+
+  @@index([mahalluId, familyId])
+  @@map("members")
+}
+
+model Contribution {
+  id          String             @id @default(uuid()) @db.Uuid
+  mahalluId   String             @map("mahallu_id") @db.Uuid
+  familyId    String             @map("family_id") @db.Uuid
+  title       String
+  type        ContributionType
+  periodLabel String             @map("period_label")
+  amount      Decimal            @db.Decimal(14, 2)
+  paidAmount  Decimal            @default(0) @map("paid_amount") @db.Decimal(14, 2)
+  dueDate     DateTime           @map("due_date") @db.Timestamptz(6)
+  status      ContributionStatus @default(PENDING)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mahallu  Mahallu   @relation(fields: [mahalluId], references: [id])
+  family   Family    @relation(fields: [familyId], references: [id])
+  payments Payment[]
+
+  @@index([mahalluId, familyId, status])
+  @@map("contributions")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  mahalluId      String        @map("mahallu_id") @db.Uuid
+  contributionId String        @map("contribution_id") @db.Uuid
+  familyId       String        @map("family_id") @db.Uuid
+  amount         Decimal       @db.Decimal(14, 2)
+  method         PaymentMethod
+  referenceNo    String        @map("reference_no")
+  idempotencyKey String        @map("idempotency_key")
+  status         PaymentStatus @default(COMPLETED)
+  paidAt         DateTime      @default(now()) @map("paid_at") @db.Timestamptz(6)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mahallu      Mahallu      @relation(fields: [mahalluId], references: [id])
+  contribution Contribution @relation(fields: [contributionId], references: [id])
+  family       Family       @relation(fields: [familyId], references: [id])
+  receipt      Receipt?
+
+  @@unique([mahalluId, idempotencyKey])
+  @@index([mahalluId, familyId, paidAt])
+  @@map("payments")
+}
+
+model Receipt {
+  id            String   @id @default(uuid()) @db.Uuid
+  mahalluId     String   @map("mahallu_id") @db.Uuid
+  paymentId     String   @unique @map("payment_id") @db.Uuid
+  receiptNumber String   @map("receipt_number")
+  issuedAt      DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
+
+  mahallu Mahallu @relation(fields: [mahalluId], references: [id])
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@unique([mahalluId, receiptNumber])
+  @@index([mahalluId, issuedAt])
+  @@map("receipts")
+}
+
+model ServiceRequest {
+  id              String        @id @default(uuid()) @db.Uuid
+  mahalluId       String        @map("mahallu_id") @db.Uuid
+  familyId        String        @map("family_id") @db.Uuid
+  requesterUserId String        @map("requester_user_id") @db.Uuid
+  category        String
+  subject         String
+  description     String
+  status          RequestStatus @default(SUBMITTED)
+  assignedTo      String?       @map("assigned_to")
+  resolutionNote  String?       @map("resolution_note")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mahallu   Mahallu @relation(fields: [mahalluId], references: [id])
+  family    Family  @relation(fields: [familyId], references: [id])
+  requester User    @relation(fields: [requesterUserId], references: [id])
+
+  @@index([mahalluId, familyId, status])
+  @@map("service_requests")
+}
+
+model Announcement {
+  id          String   @id @default(uuid()) @db.Uuid
+  mahalluId   String   @map("mahallu_id") @db.Uuid
+  title       String
+  titleMl     String?  @map("title_ml")
+  summary     String
+  body        String
+  category    String
+  isPublic    Boolean  @default(true) @map("is_public")
+  isPinned    Boolean  @default(false) @map("is_pinned")
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mahallu Mahallu @relation(fields: [mahalluId], references: [id])
+
+  @@index([mahalluId, isPublic, publishedAt])
+  @@map("announcements")
+}
+
+model Event {
+  id          String   @id @default(uuid()) @db.Uuid
+  mahalluId   String   @map("mahallu_id") @db.Uuid
+  title       String
+  titleMl     String?  @map("title_ml")
+  description String
+  venue       String
+  startsAt    DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime @map("ends_at") @db.Timestamptz(6)
+  isPublic    Boolean  @default(true) @map("is_public")
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mahallu Mahallu @relation(fields: [mahalluId], references: [id])
+
+  @@index([mahalluId, isPublic, startsAt])
+  @@map("events")
+}
+
+model CommitteeMember {
+  id          String   @id @default(uuid()) @db.Uuid
+  mahalluId   String   @map("mahallu_id") @db.Uuid
+  name        String
+  nameMl      String?  @map("name_ml")
+  roleTitle   String   @map("role_title")
+  roleTitleMl String?  @map("role_title_ml")
+  termLabel   String   @map("term_label")
+  phonePublic String?  @map("phone_public")
+  emailPublic String?  @map("email_public")
+  isPublic    Boolean  @default(true) @map("is_public")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mahallu Mahallu @relation(fields: [mahalluId], references: [id])
+
+  @@index([mahalluId, isPublic, sortOrder])
+  @@map("committee_members")
+}
+
+model PrayerTiming {
+  id             String   @id @default(uuid()) @db.Uuid
+  mahalluId      String   @unique @map("mahallu_id") @db.Uuid
+  fajrAdhan      String   @map("fajr_adhan")
+  fajrIqamah     String   @map("fajr_iqamah")
+  dhuhrAdhan     String   @map("dhuhr_adhan")
+  dhuhrIqamah    String   @map("dhuhr_iqamah")
+  asrAdhan       String   @map("asr_adhan")
+  asrIqamah      String   @map("asr_iqamah")
+  maghribAdhan   String   @map("maghrib_adhan")
+  maghribIqamah  String   @map("maghrib_iqamah")
+  ishaAdhan      String   @map("isha_adhan")
+  ishaIqamah     String   @map("isha_iqamah")
+  jumuahKhutbah  String   @map("jumuah_khutbah")
+  jumuahIqamah   String   @map("jumuah_iqamah")
+  effectiveLabel String   @map("effective_label")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mahallu Mahallu @relation(fields: [mahalluId], references: [id])
+
+  @@map("prayer_timings")
+}
+
+model ContactInquiry {
+  id          String   @id @default(uuid()) @db.Uuid
+  mahalluId   String   @map("mahallu_id") @db.Uuid
+  name        String
+  phone       String
+  email       String?
+  subject     String
+  message     String
+  referenceId String   @unique @map("reference_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mahallu Mahallu @relation(fields: [mahalluId], references: [id])
+
+  @@index([mahalluId, createdAt])
+  @@map("contact_inquiries")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  mahalluId    String   @map("mahallu_id") @db.Uuid
+  actorUserId  String?  @map("actor_user_id") @db.Uuid
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mahallu Mahallu @relation(fields: [mahalluId], references: [id])
+  actor   User?   @relation(fields: [actorUserId], references: [id])
+
+  @@index([mahalluId, createdAt])
+  @@map("audit_logs")
+}
