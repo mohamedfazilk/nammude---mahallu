@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nammude-mahallu-shell-v1';
+const CACHE_NAME = 'nammude-mahallu-shell-v2';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -71,6 +71,22 @@ self.addEventListener('fetch', (event) => {
           const cachedShell = await caches.match('/');
           return cachedShell || (await caches.match('/offline.html'));
         }),
+    );
+    return;
+  }
+
+  // Network-first for images so updated Masjid banner photos appear immediately
+  if (url.pathname.startsWith('/images/')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request)),
     );
     return;
   }

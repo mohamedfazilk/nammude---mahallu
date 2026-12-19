@@ -87,7 +87,7 @@ export function ContactPage() {
                   <Typography variant="body2" color="text.secondary">
                     {mahallu
                       ? `${mahallu.address}, ${mahallu.district} – ${mahallu.pincode}`
-                      : 'Masjid Road, Puthanpally PO, Malappuram, Kerala'}
+                      : 'Masjid Road, Alloor, Malappuram, Kerala'}
                   </Typography>
                 </div>
               </Stack>
@@ -111,7 +111,7 @@ export function ContactPage() {
                     Email
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {mahallu?.email ?? 'office@puthanpallymahallu.example.org'}
+                    {mahallu?.email ?? 'office@alloormahallu.example.org'}
                   </Typography>
                 </div>
               </Stack>

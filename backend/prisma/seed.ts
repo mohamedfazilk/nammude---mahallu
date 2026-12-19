@@ -4,32 +4,55 @@ import { hashPassword } from '../src/common/security/crypto.util';
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
-  const mahallu = await prisma.mahallu.upsert({
+  const mahalluData = {
+    slug: 'Alloor Mahallu',
+    name: 'Alloor Juma Masjid & Mahallu Jama-ath',
+    nameMl: 'അല്ലൂർ ജുമാ മസ്ജിദ് & മഹല്ല് ജമാഅത്ത്',
+    registrationNumber: 'KWB-MLP-2048/1984',
+    tagline: 'Serving faith, family welfare, and community harmony since 1984.',
+    taglineMl: '1984 മുതൽ വിശ്വാസത്തിനും കുടുംബക്ഷേമത്തിനും സാമൂഹിക ഐക്യത്തിനും വേണ്ടി.',
+    aboutSummary:
+      'ദൈനംദിന നമസ്കാരങ്ങൾ, മദ്രസാ വിദ്യാഭ്യാസം, കുടുംബക്ഷേമ പ്രവർത്തനങ്ങൾ, വിവാഹ-സർട്ടിഫിക്കറ്റ് സേവനങ്ങൾ, മഹല്ലിലെ കുടുംബങ്ങൾക്കായുള്ള വിവിധ സഹായ പദ്ധതികൾ എന്നിവയിലൂടെ ഒരുമയോടെ മുന്നേറാം.',
+    aboutHistory:
+      'Established in 1984 by local elders in Alloor, the Mahallu began as a modest prayer hall and evening Maktab. Over four decades it has grown into an active community institution running Darul Huda Madrasa, an emergency medical aid wing, a family registry covering local wards, and annual Ramadan & Qurbani relief drives.',
+    address: 'Masjid Road, Alloor, Tirur Taluk, Malappuram, Kerala',
+    district: 'Malappuram',
+    pincode: '676109',
+    phone: '+91 494 242 5108',
+    email: 'office@alloormahallu.example.org',
+    officeHours: 'Saturday – Thursday: 9:30 AM – 1:00 PM & 4:30 PM – 6:30 PM',
+    masjidName: 'Alloor Juma Masjid',
+    khatheebName: 'Usthad Basheer Baqawi',
+    primaryColor: '#064E3B',
+    isActive: true,
+  };
+
+  const legacyMahallu = await prisma.mahallu.findUnique({
     where: { slug: 'puthanpally-mahallu' },
-    update: {},
-    create: {
-      slug: 'puthanpally-mahallu',
-      name: 'Puthanpally Juma Masjid & Mahallu Jama-ath',
-      nameMl: 'പുത്തൻപള്ളി ജുമാ മസ്ജിദ് & മഹല്ല് ജമാഅത്ത്',
-      registrationNumber: 'KWB-MLP-2048/1984',
-      tagline: 'Serving faith, family welfare, and community harmony since 1984.',
-      taglineMl: '1984 മുതൽ വിശ്വാസത്തിനും കുടുംബക്ഷേമത്തിനും സാമൂഹിക ഐക്യത്തിനും വേണ്ടി.',
-      aboutSummary:
-        'Puthanpally Mahallu Jama-ath coordinates daily prayers, Madrasa education, family welfare support, nikah and certificate services, and transparent community funds for households across six local wards.',
-      aboutHistory:
-        'Established in 1984 by local elders in Puthanpally village, the Mahallu began as a modest prayer hall and evening Maktab. Over four decades it has grown into an active community institution running Darul Huda Madrasa, an emergency medical aid wing, a family registry covering local wards, and annual Ramadan & Qurbani relief drives.',
-      address: 'Masjid Road, Puthanpally PO, Tirur Taluk, Malappuram, Kerala',
-      district: 'Malappuram',
-      pincode: '676109',
-      phone: '+91 494 242 5108',
-      email: 'office@puthanpallymahallu.example.org',
-      officeHours: 'Saturday – Thursday: 9:30 AM – 1:00 PM & 4:30 PM – 6:30 PM',
-      masjidName: 'Puthanpally Central Juma Masjid',
-      khatheebName: 'Usthad Basheer Hudawi',
-      primaryColor: '#176344',
-      isActive: true,
-    },
   });
+
+  const mahallu = legacyMahallu
+    ? await prisma.mahallu.update({
+        where: { id: legacyMahallu.id },
+        data: mahalluData,
+      })
+    : await prisma.mahallu.upsert({
+        where: { slug: 'Alloor Mahallu' },
+        update: {
+          name: mahalluData.name,
+          nameMl: mahalluData.nameMl,
+          tagline: mahalluData.tagline,
+          taglineMl: mahalluData.taglineMl,
+          aboutSummary: mahalluData.aboutSummary,
+          aboutHistory: mahalluData.aboutHistory,
+          address: mahalluData.address,
+          masjidName: mahalluData.masjidName,
+          khatheebName: mahalluData.khatheebName,
+          email: mahalluData.email,
+          primaryColor: mahalluData.primaryColor,
+        },
+        create: mahalluData,
+      });
 
   await prisma.prayerTiming.upsert({
     where: { mahalluId: mahallu.id },
@@ -96,8 +119,8 @@ async function main(): Promise<void> {
         },
         {
           mahalluId: mahallu.id,
-          name: 'Usthad Basheer Hudawi',
-          nameMl: 'ഉസ്താദ് ബഷീർ ഹുദവി',
+          name: 'Usthad Basheer Baqawi',
+          nameMl: 'ഉസ്താദ് ബഷീർ ബാഖവി',
           roleTitle: 'Chief Khatheeb & Khazi Representative',
           roleTitleMl: 'ചീഫ് ഖത്തീബ്',
           termLabel: 'Ex-officio',
@@ -128,6 +151,11 @@ async function main(): Promise<void> {
           sortOrder: 6,
         },
       ],
+    });
+  } else {
+    await prisma.committeeMember.updateMany({
+      where: { mahalluId: mahallu.id, name: 'Usthad Basheer Hudawi' },
+      data: { name: 'Usthad Basheer Baqawi', nameMl: 'ഉസ്താദ് ബഷീർ ബാഖവി' },
     });
   }
 

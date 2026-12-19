@@ -40,7 +40,12 @@ export function PwaInstallButton({ fullWidth = false, onAction }: PwaInstallButt
         fullWidth={fullWidth}
         startIcon={canInstallNatively ? <Download size={15} /> : <Smartphone size={15} />}
         onClick={handleClick}
-        sx={{ borderColor: '#b8d7c7', color: 'primary.main', bgcolor: '#edf5f1' }}
+        sx={{
+          borderColor: '#DCE5DE',
+          color: '#064E3B',
+          bgcolor: '#E6F4EF',
+          '&:hover': { bgcolor: '#DCEFE7', borderColor: '#064E3B' },
+        }}
       >
         Install App
       </Button>

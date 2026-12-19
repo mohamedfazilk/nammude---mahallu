@@ -1,5 +1,6 @@
 import {
   Alert,
+  Button,
   Grid,
   Paper,
   Skeleton,
@@ -12,9 +13,32 @@ import {
   Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
-import { PendingIntegrationBanner } from '../../components/PendingIntegrationBanner';
-import { getAdminReports } from '../../services/admin';
+import { getAdminReports, type AdminReportsResponse } from '../../services/admin';
+
+function downloadCsvSummary(data: AdminReportsResponse): void {
+  const lines: string[] = [
+    'Section,Key,Count,Assessed,Collected',
+    ...Object.entries(data.byContributionType).map(
+      ([key, b]) => `Fund,${key},${b.count},${b.assessed},${b.collected}`,
+    ),
+    ...Object.entries(data.byPaymentMethod).map(
+      ([key, b]) => `PaymentMethod,${key},${b.count},,${b.total}`,
+    ),
+    ...Object.entries(data.byWard).map(([key, count]) => `Ward,"${key}",${count},,`),
+    ...Object.entries(data.byRequestStatus).map(
+      ([key, count]) => `ServiceRequest,${key},${count},,`,
+    ),
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `mahallu-report-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export function AdminReportsPage() {
   const query = useQuery({
@@ -30,11 +54,17 @@ export function AdminReportsPage() {
         eyebrow="ANALYTICS & AUDIT"
         title="Reports"
         subtitle="Real-time aggregations across contribution funds, payment methods, wards, and service requests."
-      />
-
-      <PendingIntegrationBanner
-        title="CSV / PDF report exports pending"
-        description="Report summaries below are computed live from PostgreSQL. Downloadable CSV/PDF audit statements will be added in the reporting export milestone."
+        action={
+          data ? (
+            <Button
+              variant="outlined"
+              startIcon={<Download size={16} />}
+              onClick={() => downloadCsvSummary(data)}
+            >
+              Export CSV
+            </Button>
+          ) : undefined
+        }
       />
 
       {query.isLoading ? (

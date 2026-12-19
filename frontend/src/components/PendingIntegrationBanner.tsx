@@ -12,9 +12,10 @@ export function PendingIntegrationBanner({ title, description }: PendingIntegrat
       variant="outlined"
       sx={{
         mb: 3,
-        bgcolor: '#f3f7f5',
-        borderColor: '#c5dad0',
-        color: '#1e2421',
+        bgcolor: '#F5F2E6',
+        borderColor: '#DCE5DE',
+        color: '#252D29',
+        '& .MuiAlert-icon': { color: '#064E3B' },
       }}
     >
       <AlertTitle sx={{ fontWeight: 600, fontSize: '0.9rem' }}>{title}</AlertTitle>

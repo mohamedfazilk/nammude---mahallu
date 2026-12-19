@@ -1,11 +1,17 @@
 import { Box, Chip, Tooltip } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
-import { CheckCircle2, Clock3, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock3 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getHealth } from '../services/health';
 
-export function ApiStatusIndicator({ compact = false }: { compact?: boolean }) {
+export function ApiStatusIndicator({
+  compact = false,
+  onDark = false,
+}: {
+  compact?: boolean;
+  onDark?: boolean;
+}) {
   const { t } = useLanguage();
   const health = useQuery({
     queryKey: ['health'],
@@ -43,12 +49,24 @@ export function ApiStatusIndicator({ compact = false }: { compact?: boolean }) {
           variant={health.isSuccess ? 'outlined' : 'filled'}
           color={color}
           icon={icon}
-          label={compact && health.isSuccess ? 'API Online' : label}
+          label={compact && health.isSuccess ? 'Live' : label}
           sx={{
             fontSize: '0.75rem',
             height: 26,
-            bgcolor: health.isSuccess ? '#edf5f1' : undefined,
-            borderColor: health.isSuccess ? '#b8d7c7' : undefined,
+            bgcolor: health.isSuccess
+              ? onDark
+                ? 'rgba(255,255,255,0.12)'
+                : '#E9F3EC'
+              : undefined,
+            color: health.isSuccess && onDark ? '#FFFFFF' : undefined,
+            borderColor: health.isSuccess
+              ? onDark
+                ? 'rgba(255,255,255,0.28)'
+                : '#C2DBD0'
+              : undefined,
+            '& .MuiChip-icon': {
+              color: health.isSuccess && onDark ? '#D1AD55' : undefined,
+            },
           }}
         />
       </Box>

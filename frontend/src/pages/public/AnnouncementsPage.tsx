@@ -63,17 +63,20 @@ export function AnnouncementsPage() {
           {filtered.map((item) => (
             <Paper key={item.id} sx={{ p: 3 }}>
               <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                <Chip size="small" label={item.category} variant="outlined" />
+                <Chip
+                  size="small"
+                  label={item.category}
+                  sx={{ bgcolor: '#E9F3EC', color: '#002117' }}
+                />
                 {item.isPinned ? (
                   <Chip
                     size="small"
                     icon={<Pin size={13} />}
-                    label="Pinned"
-                    color="primary"
-                    variant="outlined"
+                    label="Important Notice"
+                    sx={{ bgcolor: '#FFEFD1', color: '#3E2E00' }}
                   />
                 ) : null}
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="text.secondary" className="tabular-nums">
                   Published {new Date(item.publishedAt).toLocaleDateString()}
                 </Typography>
               </Stack>

@@ -4,20 +4,33 @@ import {
   Button,
   Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControlLabel,
   Grid,
+  IconButton,
   Paper,
   Skeleton,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { PageHeader } from '../../components/PageHeader';
-import { createAdminAnnouncement, getAdminAnnouncements } from '../../services/admin';
+import {
+  createAdminAnnouncement,
+  deleteAdminAnnouncement,
+  getAdminAnnouncements,
+  updateAdminAnnouncement,
+  type AdminAnnouncementItem,
+} from '../../services/admin';
 
 const announcementSchema = z.object({
   title: z.string().min(4, 'Title is required'),
@@ -33,6 +46,9 @@ type AnnouncementFormValues = z.infer<typeof announcementSchema>;
 
 export function AdminAnnouncementsPage() {
   const queryClient = useQueryClient();
+  const [editing, setEditing] = useState<AdminAnnouncementItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminAnnouncementItem | null>(null);
+
   const query = useQuery({
     queryKey: ['admin', 'announcements'],
     queryFn: getAdminAnnouncements,
@@ -57,7 +73,16 @@ export function AdminAnnouncementsPage() {
     },
   });
 
-  const mutation = useMutation({
+  const editForm = useForm<AnnouncementFormValues>({
+    resolver: zodResolver(announcementSchema),
+  });
+
+  const invalidateAll = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'announcements'] });
+    await queryClient.invalidateQueries({ queryKey: ['public', 'announcements'] });
+  };
+
+  const createMutation = useMutation({
     mutationFn: (values: AnnouncementFormValues) =>
       createAdminAnnouncement({
         title: values.title,
@@ -70,17 +95,54 @@ export function AdminAnnouncementsPage() {
       }),
     onSuccess: async () => {
       reset();
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'announcements'] });
-      await queryClient.invalidateQueries({ queryKey: ['public', 'announcements'] });
+      await invalidateAll();
     },
   });
+
+  const updateMutation = useMutation({
+    mutationFn: (payload: { id: string; values: AnnouncementFormValues }) =>
+      updateAdminAnnouncement(payload.id, {
+        title: payload.values.title,
+        titleMl: payload.values.titleMl || undefined,
+        category: payload.values.category,
+        summary: payload.values.summary,
+        body: payload.values.body,
+        isPublic: payload.values.isPublic,
+        isPinned: payload.values.isPinned,
+      }),
+    onSuccess: async () => {
+      setEditing(null);
+      await invalidateAll();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteAdminAnnouncement(id),
+    onSuccess: async () => {
+      setDeleteTarget(null);
+      await invalidateAll();
+    },
+  });
+
+  const openEdit = (item: AdminAnnouncementItem) => {
+    setEditing(item);
+    editForm.reset({
+      title: item.title,
+      titleMl: item.titleMl ?? '',
+      category: item.category,
+      summary: item.summary,
+      body: item.body,
+      isPublic: item.isPublic,
+      isPinned: item.isPinned,
+    });
+  };
 
   return (
     <Stack spacing={3}>
       <PageHeader
         eyebrow="COMMUNICATIONS"
         title="Announcements"
-        subtitle="Publish public community circulars or internal member-only notices."
+        subtitle="Publish, edit, pin, or remove public circulars and internal member-only notices."
       />
 
       <Grid container spacing={3}>
@@ -89,12 +151,12 @@ export function AdminAnnouncementsPage() {
             <Typography variant="h3" gutterBottom>
               Publish Announcement
             </Typography>
-            {mutation.isSuccess ? (
+            {createMutation.isSuccess ? (
               <Alert severity="success" sx={{ mb: 2 }}>
                 Announcement published to PostgreSQL.
               </Alert>
             ) : null}
-            {mutation.isError ? (
+            {createMutation.isError ? (
               <Alert severity="error" sx={{ mb: 2 }}>
                 Failed to publish announcement.
               </Alert>
@@ -103,7 +165,7 @@ export function AdminAnnouncementsPage() {
             <Stack
               component="form"
               spacing={2}
-              onSubmit={handleSubmit((values) => mutation.mutate(values))}
+              onSubmit={handleSubmit((values) => createMutation.mutate(values))}
             >
               <TextField
                 fullWidth
@@ -165,10 +227,10 @@ export function AdminAnnouncementsPage() {
               <Button
                 type="submit"
                 variant="contained"
-                disabled={mutation.isPending}
+                disabled={createMutation.isPending}
                 startIcon={<Plus size={16} />}
               >
-                {mutation.isPending ? 'Publishing…' : 'Publish Notice'}
+                {createMutation.isPending ? 'Publishing…' : 'Publish Notice'}
               </Button>
             </Stack>
           </Paper>
@@ -189,17 +251,43 @@ export function AdminAnnouncementsPage() {
               <Stack spacing={2}>
                 {(query.data ?? []).map((item) => (
                   <Paper key={item.id} sx={{ p: 2, bgcolor: '#fafcfb' }}>
-                    <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75 }}>
-                      <Chip size="small" label={item.category} variant="outlined" />
-                      <Chip
-                        size="small"
-                        label={item.isPublic ? 'Public' : 'Members Only'}
-                        color={item.isPublic ? 'success' : 'default'}
-                        variant="outlined"
-                      />
-                      <Typography variant="caption" color="text.secondary">
-                        {new Date(item.publishedAt).toLocaleDateString()}
-                      </Typography>
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                      sx={{ mb: 0.75 }}
+                    >
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                        <Chip size="small" label={item.category} variant="outlined" />
+                        <Chip
+                          size="small"
+                          label={item.isPublic ? 'Public' : 'Members Only'}
+                          color={item.isPublic ? 'success' : 'default'}
+                          variant="outlined"
+                        />
+                        {item.isPinned ? (
+                          <Chip size="small" label="Pinned" color="warning" variant="outlined" />
+                        ) : null}
+                        <Typography variant="caption" color="text.secondary">
+                          {new Date(item.publishedAt).toLocaleDateString()}
+                        </Typography>
+                      </Stack>
+                      <Stack direction="row">
+                        <Tooltip title="Edit announcement">
+                          <IconButton size="small" onClick={() => openEdit(item)}>
+                            <Pencil size={15} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Delete announcement">
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => setDeleteTarget(item)}
+                          >
+                            <Trash2 size={15} />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
                     </Stack>
                     <Typography variant="subtitle2" fontWeight={700}>
                       {item.title}
@@ -214,6 +302,80 @@ export function AdminAnnouncementsPage() {
           </Paper>
         </Grid>
       </Grid>
+
+      <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Edit Announcement</DialogTitle>
+        <DialogContent dividers>
+          <Stack
+            id="edit-announcement-form"
+            component="form"
+            spacing={2}
+            sx={{ pt: 1 }}
+            onSubmit={editForm.handleSubmit(
+              (values) => editing && updateMutation.mutate({ id: editing.id, values }),
+            )}
+          >
+            <TextField fullWidth label="Title (English)" {...editForm.register('title')} />
+            <TextField fullWidth label="Title (Malayalam)" {...editForm.register('titleMl')} />
+            <TextField fullWidth label="Category" {...editForm.register('category')} />
+            <TextField fullWidth label="Summary" {...editForm.register('summary')} />
+            <TextField fullWidth multiline rows={4} label="Body" {...editForm.register('body')} />
+            <Stack direction="row" spacing={2}>
+              <Controller
+                name="isPublic"
+                control={editForm.control}
+                render={({ field }) => (
+                  <FormControlLabel
+                    control={<Checkbox checked={field.value} onChange={field.onChange} />}
+                    label="Publicly visible"
+                  />
+                )}
+              />
+              <Controller
+                name="isPinned"
+                control={editForm.control}
+                render={({ field }) => (
+                  <FormControlLabel
+                    control={<Checkbox checked={field.value} onChange={field.onChange} />}
+                    label="Pin notice"
+                  />
+                )}
+              />
+            </Stack>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEditing(null)}>Cancel</Button>
+          <Button
+            type="submit"
+            form="edit-announcement-form"
+            variant="contained"
+            disabled={updateMutation.isPending}
+          >
+            {updateMutation.isPending ? 'Saving…' : 'Save Changes'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Delete Announcement?</DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body2">
+            Permanently delete <strong>{deleteTarget?.title}</strong>?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={deleteMutation.isPending}
+            onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+          >
+            {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

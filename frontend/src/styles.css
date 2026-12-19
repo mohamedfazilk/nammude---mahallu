@@ -6,12 +6,16 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #f7f9f8;
-  color: #1e2421;
+  background-color: #FAF8F0;
+  color: #252D29;
   font-family: "Inter", "Noto Sans Malayalam", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 a {
   color: inherit;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

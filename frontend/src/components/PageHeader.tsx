@@ -10,7 +10,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ eyebrow, title, subtitle, action }: PageHeaderProps) {
   return (
-    <Box sx={{ mb: 3, pb: 2, borderBottom: '1px solid #e0e7e3' }}>
+    <Box sx={{ mb: 3, pb: 2, borderBottom: '1px solid #DCE5DE' }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
@@ -22,12 +22,16 @@ export function PageHeader({ eyebrow, title, subtitle, action }: PageHeaderProps
             <Typography
               variant="caption"
               sx={{
-                display: 'block',
-                color: 'primary.main',
-                fontWeight: 700,
-                letterSpacing: '0.07em',
+                display: 'inline-block',
+                px: 1.25,
+                py: 0.35,
+                borderRadius: 99,
+                bgcolor: '#E6F4EF',
+                color: '#002117',
+                fontWeight: 600,
+                letterSpacing: '0.04em',
                 textTransform: 'uppercase',
-                mb: 0.5,
+                mb: 1,
               }}
             >
               {eyebrow}

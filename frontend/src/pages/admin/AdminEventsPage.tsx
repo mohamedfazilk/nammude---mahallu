@@ -4,20 +4,33 @@ import {
   Button,
   Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControlLabel,
   Grid,
+  IconButton,
   Paper,
   Skeleton,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { PageHeader } from '../../components/PageHeader';
-import { createAdminEvent, getAdminEvents } from '../../services/admin';
+import {
+  createAdminEvent,
+  deleteAdminEvent,
+  getAdminEvents,
+  updateAdminEvent,
+  type AdminEventItem,
+} from '../../services/admin';
 
 const eventSchema = z.object({
   title: z.string().min(4, 'Event title is required'),
@@ -31,8 +44,17 @@ const eventSchema = z.object({
 
 type EventFormValues = z.infer<typeof eventSchema>;
 
+function toLocalDateTimeInput(iso: string): string {
+  const date = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export function AdminEventsPage() {
   const queryClient = useQueryClient();
+  const [editing, setEditing] = useState<AdminEventItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminEventItem | null>(null);
+
   const query = useQuery({
     queryKey: ['admin', 'events'],
     queryFn: getAdminEvents,
@@ -57,7 +79,16 @@ export function AdminEventsPage() {
     },
   });
 
-  const mutation = useMutation({
+  const editForm = useForm<EventFormValues>({
+    resolver: zodResolver(eventSchema),
+  });
+
+  const invalidateAll = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'events'] });
+    await queryClient.invalidateQueries({ queryKey: ['public', 'events'] });
+  };
+
+  const createMutation = useMutation({
     mutationFn: (values: EventFormValues) =>
       createAdminEvent({
         title: values.title,
@@ -70,17 +101,54 @@ export function AdminEventsPage() {
       }),
     onSuccess: async () => {
       reset();
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'events'] });
-      await queryClient.invalidateQueries({ queryKey: ['public', 'events'] });
+      await invalidateAll();
     },
   });
+
+  const updateMutation = useMutation({
+    mutationFn: (payload: { id: string; values: EventFormValues }) =>
+      updateAdminEvent(payload.id, {
+        title: payload.values.title,
+        titleMl: payload.values.titleMl || undefined,
+        venue: payload.values.venue,
+        description: payload.values.description,
+        startsAt: new Date(payload.values.startsAt).toISOString(),
+        endsAt: new Date(payload.values.endsAt).toISOString(),
+        isPublic: payload.values.isPublic,
+      }),
+    onSuccess: async () => {
+      setEditing(null);
+      await invalidateAll();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteAdminEvent(id),
+    onSuccess: async () => {
+      setDeleteTarget(null);
+      await invalidateAll();
+    },
+  });
+
+  const openEdit = (ev: AdminEventItem) => {
+    setEditing(ev);
+    editForm.reset({
+      title: ev.title,
+      titleMl: ev.titleMl ?? '',
+      venue: ev.venue,
+      description: ev.description,
+      startsAt: toLocalDateTimeInput(ev.startsAt),
+      endsAt: toLocalDateTimeInput(ev.endsAt),
+      isPublic: ev.isPublic,
+    });
+  };
 
   return (
     <Stack spacing={3}>
       <PageHeader
         eyebrow="COMMUNITY CALENDAR"
         title="Events"
-        subtitle="Create and manage Mahallu programmes, general body meetings, and community camps."
+        subtitle="Create, update, or remove Mahallu programmes, general body meetings, and community camps."
       />
 
       <Grid container spacing={3}>
@@ -89,12 +157,12 @@ export function AdminEventsPage() {
             <Typography variant="h3" gutterBottom>
               Schedule Event
             </Typography>
-            {mutation.isSuccess ? (
+            {createMutation.isSuccess ? (
               <Alert severity="success" sx={{ mb: 2 }}>
                 Event created in PostgreSQL.
               </Alert>
             ) : null}
-            {mutation.isError ? (
+            {createMutation.isError ? (
               <Alert severity="error" sx={{ mb: 2 }}>
                 Failed to create event.
               </Alert>
@@ -103,7 +171,7 @@ export function AdminEventsPage() {
             <Stack
               component="form"
               spacing={2}
-              onSubmit={handleSubmit((values) => mutation.mutate(values))}
+              onSubmit={handleSubmit((values) => createMutation.mutate(values))}
             >
               <TextField
                 fullWidth
@@ -160,10 +228,10 @@ export function AdminEventsPage() {
               <Button
                 type="submit"
                 variant="contained"
-                disabled={mutation.isPending}
+                disabled={createMutation.isPending}
                 startIcon={<Plus size={16} />}
               >
-                {mutation.isPending ? 'Saving…' : 'Create Event'}
+                {createMutation.isPending ? 'Saving…' : 'Create Event'}
               </Button>
             </Stack>
           </Paper>
@@ -184,18 +252,37 @@ export function AdminEventsPage() {
               <Stack spacing={2}>
                 {(query.data ?? []).map((ev) => (
                   <Paper key={ev.id} sx={{ p: 2, bgcolor: '#fafcfb' }}>
-                    <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75 }}>
-                      <Chip
-                        size="small"
-                        label={new Date(ev.startsAt).toLocaleDateString()}
-                        variant="outlined"
-                      />
-                      <Chip
-                        size="small"
-                        label={ev.isPublic ? 'Public' : 'Internal'}
-                        color={ev.isPublic ? 'success' : 'default'}
-                        variant="outlined"
-                      />
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                      sx={{ mb: 0.75 }}
+                    >
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Chip
+                          size="small"
+                          label={new Date(ev.startsAt).toLocaleDateString()}
+                          variant="outlined"
+                        />
+                        <Chip
+                          size="small"
+                          label={ev.isPublic ? 'Public' : 'Internal'}
+                          color={ev.isPublic ? 'success' : 'default'}
+                          variant="outlined"
+                        />
+                      </Stack>
+                      <Stack direction="row">
+                        <Tooltip title="Edit event">
+                          <IconButton size="small" onClick={() => openEdit(ev)}>
+                            <Pencil size={15} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Delete event">
+                          <IconButton size="small" color="error" onClick={() => setDeleteTarget(ev)}>
+                            <Trash2 size={15} />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
                     </Stack>
                     <Typography variant="subtitle2" fontWeight={700}>
                       {ev.title}
@@ -213,6 +300,87 @@ export function AdminEventsPage() {
           </Paper>
         </Grid>
       </Grid>
+
+      <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Edit Event</DialogTitle>
+        <DialogContent dividers>
+          <Stack
+            id="edit-event-form"
+            component="form"
+            spacing={2}
+            sx={{ pt: 1 }}
+            onSubmit={editForm.handleSubmit(
+              (values) => editing && updateMutation.mutate({ id: editing.id, values }),
+            )}
+          >
+            <TextField fullWidth label="Title (English)" {...editForm.register('title')} />
+            <TextField fullWidth label="Title (Malayalam)" {...editForm.register('titleMl')} />
+            <TextField fullWidth label="Venue" {...editForm.register('venue')} />
+            <TextField
+              fullWidth
+              type="datetime-local"
+              label="Starts At"
+              InputLabelProps={{ shrink: true }}
+              {...editForm.register('startsAt')}
+            />
+            <TextField
+              fullWidth
+              type="datetime-local"
+              label="Ends At"
+              InputLabelProps={{ shrink: true }}
+              {...editForm.register('endsAt')}
+            />
+            <TextField
+              fullWidth
+              multiline
+              rows={3}
+              label="Description"
+              {...editForm.register('description')}
+            />
+            <Controller
+              name="isPublic"
+              control={editForm.control}
+              render={({ field }) => (
+                <FormControlLabel
+                  control={<Checkbox checked={field.value} onChange={field.onChange} />}
+                  label="Show on public website"
+                />
+              )}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEditing(null)}>Cancel</Button>
+          <Button
+            type="submit"
+            form="edit-event-form"
+            variant="contained"
+            disabled={updateMutation.isPending}
+          >
+            {updateMutation.isPending ? 'Saving…' : 'Save Changes'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Delete Event?</DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body2">
+            Permanently delete <strong>{deleteTarget?.title}</strong>?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={deleteMutation.isPending}
+            onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+          >
+            {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

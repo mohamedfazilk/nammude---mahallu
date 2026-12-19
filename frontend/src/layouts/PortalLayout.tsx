@@ -24,6 +24,7 @@ import { useState, type ReactNode } from 'react';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiStatusIndicator } from '../components/ApiStatusIndicator';
+import { MosqueIcon } from '../components/MosqueIcon';
 import { PwaInstallButton } from '../components/PwaInstallButton';
 
 export interface PortalNavItem {
@@ -39,7 +40,7 @@ interface PortalLayoutProps {
   mobilePrimaryCount?: number;
 }
 
-const DRAWER_WIDTH = 256;
+const DRAWER_WIDTH = 260;
 
 export function PortalLayout({
   portalTitle,
@@ -65,22 +66,44 @@ export function PortalLayout({
     : 'more';
 
   const sidebarContent = (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2 }}>
-      <Box sx={{ mb: 2 }}>
-        <Typography variant="subtitle1" fontWeight={700} color="primary.main">
-          {portalTitle}
-        </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-          {portalSubtitle}
-        </Typography>
-        {user ? (
-          <Chip
-            size="small"
-            label={`${user.fullName} · ${user.role}`}
-            sx={{ mt: 1, maxWidth: '100%', bgcolor: '#edf5f1', color: 'primary.dark' }}
-          />
-        ) : null}
-      </Box>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, bgcolor: '#FFFFFF' }}>
+      <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
+        <Box
+          sx={{
+            width: 36,
+            height: 36,
+            borderRadius: '10px',
+            bgcolor: '#064E3B',
+            color: '#FFFFFF',
+            display: 'grid',
+            placeItems: 'center',
+          }}
+        >
+          <MosqueIcon size={18} />
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="subtitle1" fontWeight={700} color="#064E3B" noWrap>
+            {portalTitle}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+            {portalSubtitle}
+          </Typography>
+        </Box>
+      </Stack>
+
+      {user ? (
+        <Chip
+          size="small"
+          label={`${user.fullName} · ${user.role}`}
+          sx={{
+            mb: 1.5,
+            maxWidth: '100%',
+            bgcolor: '#E6F4EF',
+            color: '#002117',
+            justifyContent: 'flex-start',
+          }}
+        />
+      ) : null}
 
       <Divider sx={{ mb: 1.5 }} />
 
@@ -98,13 +121,13 @@ export function PortalLayout({
                 borderRadius: 1.5,
                 mb: 0.5,
                 '&.Mui-selected': {
-                  bgcolor: '#edf5f1',
-                  color: 'primary.main',
-                  '& .MuiListItemIcon-root': { color: 'primary.main' },
+                  bgcolor: '#E6F4EF',
+                  color: '#064E3B',
+                  '& .MuiListItemIcon-root': { color: '#064E3B' },
                 },
               }}
             >
-              <ListItemIcon sx={{ minWidth: 34, color: 'text.secondary' }}>{item.icon}</ListItemIcon>
+              <ListItemIcon sx={{ minWidth: 34, color: '#58605B' }}>{item.icon}</ListItemIcon>
               <ListItemText
                 primary={item.label}
                 primaryTypographyProps={{ fontSize: '0.88rem', fontWeight: selected ? 600 : 500 }}
@@ -168,7 +191,7 @@ export function PortalLayout({
   );
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: 'background.default' }}>
+    <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: '#FAF8F0' }}>
       {!isMobile ? (
         <Drawer
           variant="permanent"
@@ -178,8 +201,9 @@ export function PortalLayout({
             '& .MuiDrawer-paper': {
               width: DRAWER_WIDTH,
               boxSizing: 'border-box',
-              bgcolor: '#ffffff',
-              borderRight: '1px solid #e0e7e3',
+              bgcolor: '#FFFFFF',
+              borderRight: '1px solid #DCE5DE',
+              borderRadius: 0,
             },
           }}
         >
@@ -194,16 +218,17 @@ export function PortalLayout({
             color="inherit"
             elevation={0}
             sx={{
-              bgcolor: '#ffffff',
-              borderBottom: '1px solid #e0e7e3',
+              bgcolor: '#FFFFFF',
+              borderBottom: '1px solid #DCE5DE',
               borderTop: 'none',
               borderLeft: 'none',
               borderRight: 'none',
+              borderRadius: 0,
             }}
           >
             <Toolbar sx={{ justifyContent: 'space-between' }}>
               <Box>
-                <Typography variant="subtitle2" fontWeight={700} color="primary.main">
+                <Typography variant="subtitle2" fontWeight={700} color="#064E3B">
                   {portalTitle}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -216,7 +241,7 @@ export function PortalLayout({
                   aria-label="Open portal navigation"
                   onClick={() => setMobileDrawerOpen(true)}
                   size="small"
-                  sx={{ border: '1px solid #d4dfd9' }}
+                  sx={{ border: '1px solid #DCE5DE', bgcolor: '#F5F2E6' }}
                 >
                   <MenuIcon size={20} />
                 </IconButton>
@@ -253,7 +278,7 @@ export function PortalLayout({
               borderLeft: 'none',
               borderRight: 'none',
               borderBottom: 'none',
-              borderTop: '1px solid #dce5e0',
+              borderTop: '1px solid #DCE5DE',
             }}
           >
             <BottomNavigation
@@ -266,7 +291,7 @@ export function PortalLayout({
                 }
                 navigate(newValue);
               }}
-              sx={{ height: 60 }}
+              sx={{ height: 60, '& .Mui-selected': { color: '#064E3B' } }}
             >
               {primaryBottomItems.map((item) => (
                 <BottomNavigationAction
@@ -285,7 +310,7 @@ export function PortalLayout({
             open={mobileDrawerOpen}
             onClose={() => setMobileDrawerOpen(false)}
           >
-            <Box sx={{ width: DRAWER_WIDTH }}>{sidebarContent}</Box>
+            <Box sx={{ width: DRAWER_WIDTH, height: '100%' }}>{sidebarContent}</Box>
           </Drawer>
         </>
       ) : null}

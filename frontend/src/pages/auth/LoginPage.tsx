@@ -75,11 +75,11 @@ export function LoginPage() {
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
           <Box
             sx={{
-              width: 36,
-              height: 36,
-              borderRadius: 1.5,
-              bgcolor: '#edf5f1',
-              color: 'primary.main',
+              width: 40,
+              height: 40,
+              borderRadius: '10px',
+              bgcolor: '#E6F4EF',
+              color: '#064E3B',
               display: 'grid',
               placeItems: 'center',
             }}
